@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Quick Sort Debugger</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f6fa;--bg2:#ffffff;--bg3:#f0f2f7;--bg4:#e8eaf0;
+  --border:#dde1eb;--border2:#c8cdd9;
+  --text:#1a1f2e;--text2:#5a6580;--text3:#9aa0b4;
+  --blue:#1a73e8;--blue-bg:#e8f0fd;--blue-bd:#aac4f5;--blue-text:#0d47a1;
+  --red:#d32f2f;--red-bg:#fdeaea;--red-bd:#f5a8a8;--red-text:#7f0000;
+  --yellow:#b8860b;--yellow-bg:#fffbea;--yellow-bd:#f5dc80;--yellow-text:#6b4c00;
+  --orange:#d84315;--orange-bg:#fff3ee;--orange-bd:#f5b898;--orange-text:#7f2000;
+  --green:#2e7d32;--green-bg:#eaf5eb;--green-bd:#a5d6a7;--green-text:#1b5e20;
+  --purple:#6a1b9a;--purple-bg:#f5eeff;--purple-bd:#ce93d8;--purple-text:#4a148c;
+  --mono:'Courier New',monospace;
+  --sans:system-ui,-apple-system,sans-serif;
+  --radius:10px;--radius-sm:6px;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.6;min-height:100vh}
+h3{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px}
+
+.layout{display:grid;grid-template-columns:1fr 260px;gap:0;height:100vh;overflow:hidden}
+.main-col{overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+.side-col{border-left:1px solid var(--border);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px;background:var(--bg2)}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+.card-title{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input{background:var(--bg2);border:1px solid var(--border);color:var(--text);font-size:13px;padding:6px 10px;border-radius:var(--radius-sm);outline:none;transition:border .15s}
+select:focus,input:focus{border-color:var(--blue)}
+input[type=text]{width:240px}
+button{background:var(--bg2);border:1px solid var(--border);color:var(--text);font-size:12px;padding:6px 14px;border-radius:var(--radius-sm);cursor:pointer;transition:all .15s;font-weight:500}
+button:hover{background:var(--bg3);border-color:var(--border2)}
+button:active{transform:scale(.97)}
+button.primary{background:var(--blue-bg);border-color:var(--blue-bd);color:var(--blue-text)}
+button.primary:hover{background:#d4e4fb}
+button.danger{background:var(--red-bg);border-color:var(--red-bd);color:var(--red-text)}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.speed-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+input[type=range]{accent-color:var(--blue);width:90px}
+
+.cell{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:0 2px}
+.cell-idx{font-size:10px;color:var(--text3);font-family:var(--mono);min-width:32px;text-align:center}
+.cell-val{min-width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;font-weight:600;border-radius:var(--radius-sm);border:1.5px solid;transition:background .2s,border-color .2s,color .2s}
+.cell-ptr{font-size:9px;font-weight:700;min-width:32px;text-align:center;height:13px}
+
+.c-normal .cell-val{background:var(--blue-bg);border-color:var(--blue-bd);color:var(--blue-text)}
+.c-pivot .cell-val{background:var(--red-bg);border-color:var(--red-bd);color:var(--red-text)}
+.c-compare .cell-val{background:var(--yellow-bg);border-color:var(--yellow-bd);color:var(--yellow-text)}
+.c-swap .cell-val{background:var(--orange-bg);border-color:var(--orange-bd);color:var(--orange-text)}
+.c-sorted .cell-val{background:var(--green-bg);border-color:var(--green-bd);color:var(--green-text)}
+.c-subarray .cell-val{background:var(--purple-bg);border-color:var(--purple-bd);color:var(--purple-text)}
+.c-candidate .cell-val{background:#fffbea;border-color:#e6c800;color:#5a3d00}
+.c-inactive .cell-val{background:#f5f5f5;border-color:#ddd;color:#999}
+
+.array-row{display:flex;align-items:flex-end;flex-wrap:nowrap;overflow-x:auto;padding:4px 0}
+
+.section-badge{font-size:11px;padding:2px 10px;border-radius:4px;font-weight:600;border:1px solid}
+.badge-fn{background:var(--purple-bg);border-color:var(--purple-bd);color:var(--purple-text)}
+.badge-partition{background:var(--orange-bg);border-color:var(--orange-bd);color:var(--orange-text)}
+
+.code-block{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px;font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.7}
+.code-line{padding:1px 0;border-radius:3px;transition:background .2s}
+.code-line.hl{background:#e0ecff;color:var(--blue-text);padding-left:6px;margin-left:-6px}
+.code-kw{color:#9c27b0}.code-fn{color:#1565c0}.code-var{color:#e65100}.code-num{color:#c62828}.code-cmt{color:#aaa}
+
+.explain-box{background:var(--blue-bg);border:1px solid var(--blue-bd);border-radius:var(--radius-sm);padding:11px;font-size:13px;line-height:1.6;min-height:52px}
+.step-msg{color:var(--blue-text);font-weight:600;margin-bottom:3px}
+.step-detail{color:var(--text2);font-size:12px}
+
+.return-banner{background:var(--green-bg);border:1px solid var(--green-bd);border-radius:var(--radius-sm);padding:8px 14px;font-family:var(--mono);font-size:13px;color:var(--green-text);font-weight:600;text-align:center;display:none;margin-top:8px}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat-card{background:var(--bg3);border-radius:var(--radius-sm);padding:10px;text-align:center}
+.stat-val{font-size:20px;font-weight:600;color:var(--text);font-family:var(--mono)}
+.stat-label{font-size:10px;color:var(--text3);margin-top:2px;text-transform:uppercase;letter-spacing:.05em}
+
+.tree-container{font-family:var(--mono);font-size:12px;line-height:1.9;color:var(--text2)}
+.tree-line{padding:1px 5px;border-radius:3px;white-space:pre;transition:background .2s;cursor:default}
+.tree-line.active{background:var(--purple-bg);color:var(--purple-text);font-weight:600}
+.tree-line.done{color:var(--green);text-decoration:none}
+.tree-line.done::after{content:' ✓';color:var(--green-text)}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.leg-dot{width:10px;height:10px;border-radius:3px;border:1px solid}
+
+.cmp-table{width:100%;border-collapse:collapse;font-size:12px}
+.cmp-table th{color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;font-weight:600}
+.cmp-table td{padding:6px 8px;border-bottom:1px solid var(--border);color:var(--text);font-family:var(--mono)}
+.cmp-table tr:last-child td{border-bottom:none}
+
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:12px}
+.tab{padding:8px 16px;font-size:13px;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;background:none;border-top:none;border-left:none;border-right:none;transition:color .15s;font-weight:500}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+.phase-indicator{display:flex;gap:6px;flex-wrap:wrap}
+.phase-pill{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;border:1px solid}
+.phase-pill.active-phase{background:var(--blue-bg);border-color:var(--blue-bd);color:var(--blue-text)}
+.phase-pill.done-phase{background:var(--green-bg);border-color:var(--green-bd);color:var(--green-text)}
+.phase-pill.pending-phase{background:var(--bg3);border-color:var(--border);color:var(--text3)}
+
+.level-section{margin-bottom:14px}
+.level-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.level-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.subarray-block{display:flex;flex-direction:column}
+.subarray-label{font-size:10px;color:var(--text3);margin-bottom:3px;font-family:var(--mono)}
+.cells-row{display:flex;align-items:flex-end}
+.pivot-sep{display:flex;flex-direction:column;align-items:center;margin:0 6px}
+.pivot-sep-line{width:2px;height:32px;background:var(--red-bd);border-radius:1px}
+.pivot-sep-label{font-size:9px;color:var(--red-text);font-weight:600;margin-top:2px}
+.active-subarray-row{outline:2px solid var(--purple-bd);outline-offset:4px;border-radius:var(--radius-sm)}
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="main-col">
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+    <div>
+      <div style="font-size:16px;font-weight:600;color:var(--text)">Quick Sort debugger</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:2px">Step through pivot selection, partitioning, and recursion</div>
+    </div>
+    <div class="tabs" style="margin-bottom:0;border-bottom:none">
+      <button class="tab active" onclick="switchTab('debug')" id="tab-debug">Debug</button>
+      <button class="tab" onclick="switchTab('compare')" id="tab-compare">Compare</button>
+    </div>
+  </div>
+  <div class="controls">
+    <select id="strategy">
+      <option value="standard">Standard (last element)</option>
+      <option value="random">Random pivot</option>
+      <option value="median">Median-of-three</option>
+    </select>
+    <input type="text" id="manualArr" placeholder="e.g. 8 5 2 9 5 6 3 1 7 4" value="8 5 2 9 5 6 3 1 7 4"/>
+    <button onclick="loadManual()">Load</button>
+    <button onclick="genRandom()">Random</button>
+    <button onclick="genSorted()">Sorted</button>
+    <button onclick="genReverse()">Reverse</button>
+  </div>
+  <div class="controls" style="margin-top:10px">
+    <button class="primary" onclick="startDebug()" id="btnStart">▶ Start</button>
+    <button onclick="pauseResume()" id="btnPause" disabled>Pause</button>
+    <button onclick="nextStep()" id="btnStep" disabled>Next step</button>
+    <button class="danger" onclick="resetAll()">Reset</button>
+    <div class="speed-row">
+      <span>Slow</span>
+      <input type="range" id="speedSlider" min="1" max="10" value="4" step="1"/>
+      <span>Fast</span>
+    </div>
+  </div>
+</div>
+
+<div id="pane-debug">
+
+<div class="card" style="padding:10px 14px">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <span style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em">Phase:</span>
+    <div class="phase-indicator" id="phaseIndicator">
+      <span class="phase-pill pending-phase">1 · Pivot selection</span>
+      <span class="phase-pill pending-phase">2 · Partition</span>
+      <span class="phase-pill pending-phase">3 · Recurse</span>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title"><span class="dot" style="background:var(--purple)"></span> Live explanation</div>
+  <div class="explain-box" id="globalExplain">
+    <div class="step-msg" id="gMsg">Load an array and press Start to begin.</div>
+    <div class="step-detail" id="gDetail"></div>
+  </div>
+</div>
+
+<div class="card" id="pivotCard">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <span class="section-badge badge-fn">pivot_select(arr, low, high)</span>
+    <span id="pivotCallLabel" style="font-size:12px;color:var(--text2)"></span>
+  </div>
+  <div class="card-title"><span class="dot" style="background:var(--purple)"></span> Current subarray</div>
+  <div class="array-row" id="pivotArray"></div>
+  <div style="margin-top:10px" id="pivotCandidateRow"></div>
+  <div class="code-block" style="margin-top:10px" id="pivotCode"></div>
+  <div class="return-banner" id="pivotReturn"></div>
+</div>
+
+<div class="card" id="partitionCard">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <span class="section-badge badge-partition">partition(arr, low, high)</span>
+    <span id="partCallLabel" style="font-size:12px;color:var(--text2)"></span>
+  </div>
+  <div class="card-title"><span class="dot" style="background:var(--orange)"></span> Array state — i pointer · j pointer · pivot</div>
+  <div class="array-row" id="partArray"></div>
+  <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+    <div class="code-block" style="flex:1;min-width:180px" id="partCode"></div>
+  </div>
+  <div id="partSplit" style="margin-top:10px;display:none">
+    <div class="card-title" style="margin-top:4px"><span class="dot" style="background:var(--green)"></span> Partition result: Left | Pivot | Right</div>
+    <div class="cells-row" id="partSplitRow" style="flex-wrap:wrap;gap:6px"></div>
+  </div>
+  <div class="return-banner" id="partReturn"></div>
+</div>
+
+<div class="card">
+  <div class="card-title"><span class="dot" style="background:var(--blue)"></span> Array levels — divide &amp; conquer view</div>
+  <div id="levelsView" style="min-height:48px"><div style="font-size:12px;color:var(--text3)">Press Start to see the recursive division of the array.</div></div>
+</div>
+
+</div>
+
+<div id="pane-compare" style="display:none">
+  <div class="card">
+    <h3>Compare all three strategies on the same array</h3>
+    <div class="controls" style="margin-top:8px">
+      <input type="text" id="cmpInput" placeholder="8 5 2 9 5 6 3 1 7 4" value="8 5 2 9 5 6 3 1 7 4"/>
+      <button class="primary" onclick="runCompare()">▶ Compare</button>
+      <button onclick="genCmpRandom()">Random 20</button>
+    </div>
+    <div style="margin-top:14px" id="cmpResult"></div>
+  </div>
+</div>
+
+</div>
+
+<div class="side-col">
+  <div>
+    <h3>Legend</h3>
+    <div class="legend">
+      <div class="leg"><div class="leg-dot" style="background:var(--blue-bg);border-color:var(--blue-bd)"></div>Normal</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--red-bg);border-color:var(--red-bd)"></div>Pivot</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--yellow-bg);border-color:var(--yellow-bd)"></div>Comparing</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--orange-bg);border-color:var(--orange-bd)"></div>Swapping</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--green-bg);border-color:var(--green-bd)"></div>Sorted</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--purple-bg);border-color:var(--purple-bd)"></div>Active subarray</div>
+    </div>
+  </div>
+
+  <div>
+    <h3>Statistics</h3>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-val" id="sComp">0</div><div class="stat-label">Comparisons</div></div>
+      <div class="stat-card"><div class="stat-val" id="sSwap">0</div><div class="stat-label">Swaps</div></div>
+      <div class="stat-card"><div class="stat-val" id="sCalls">0</div><div class="stat-label">Rec. calls</div></div>
+      <div class="stat-card"><div class="stat-val" id="sDepth">0</div><div class="stat-label">Cur. depth</div></div>
+      <div class="stat-card"><div class="stat-val" id="sMaxD">0</div><div class="stat-label">Max depth</div></div>
+      <div class="stat-card"><div class="stat-val" id="sTime">0ms</div><div class="stat-label">Time</div></div>
+    </div>
+  </div>
+
+  <div>
+    <h3>Recursion tree</h3>
+    <div class="tree-container" id="treeContainer"><span style="color:var(--text3)">—</span></div>
+  </div>
+
+  <div>
+    <h3>Sorted progress</h3>
+    <div class="array-row" id="sortedProgress" style="flex-wrap:wrap;min-height:44px"></div>
+  </div>
+</div>
+</div>
+
+<script>
+let globalArr=[];
+let steps=[];
+let stepIdx=0;
+let timer=null;
+let paused=false;
+let stepMode=false;
+let stats={comp:0,swap:0,calls:0,depth:0,maxDepth:0,startTime:0};
+let treeNodes=[];
+let activeTreeId=-1;
+let sortedSet=new Set();
+let levels=[];
+
+function getDelay(){const s=parseInt(document.getElementById('speedSlider').value);return Math.max(80,700-s*60);}
+function parseArr(str){return str.trim().split(/\s+/).map(Number).filter(x=>!isNaN(x)&&isFinite(x)&&x>0);}
+function genRandom(){globalArr=Array.from({length:12},()=>Math.floor(Math.random()*90)+5);showInitArr();}
+function genSorted(){globalArr=Array.from({length:10},(_,i)=>i*9+5);showInitArr();}
+function genReverse(){globalArr=Array.from({length:10},(_,i)=>(10-i)*9+5);showInitArr();}
+function loadManual(){const a=parseArr(document.getElementById('manualArr').value);if(a.length>1){globalArr=a;showInitArr();}}
+function genCmpRandom(){const a=Array.from({length:20},()=>Math.floor(Math.random()*90)+5);document.getElementById('cmpInput').value=a.join(' ');}
+
+function showInitArr(){
+  renderCells(globalArr,globalArr.map(()=>'normal'),[],document.getElementById('sortedProgress'),true);
+  renderLevels([[{arr:globalArr.slice(),low:0,high:globalArr.length-1,active:false,done:false}]]);
+}
+
+function makeCell(val,idx,colorClass,ptr,ptrColor){
+  const wrap=document.createElement('div');wrap.className='cell '+colorClass;
+  const ptrEl=document.createElement('div');ptrEl.className='cell-ptr';
+  if(ptr){ptrEl.textContent=ptr;ptrEl.style.color=ptrColor||'var(--text2)';}
+  wrap.appendChild(ptrEl);
+  const idxEl=document.createElement('div');idxEl.className='cell-idx';idxEl.textContent=idx!==undefined?idx:'';
+  wrap.appendChild(idxEl);
+  const valEl=document.createElement('div');valEl.className='cell-val';valEl.textContent=val;
+  wrap.appendChild(valEl);
+  return wrap;
+}
+
+const colorMap={normal:'c-normal',pivot:'c-pivot',compare:'c-compare',swap:'c-swap',sorted:'c-sorted',subarray:'c-subarray',candidate:'c-candidate',inactive:'c-inactive'};
+
+function renderCells(arr,colors,ptrs,container,showIdx){
+  container.innerHTML='';
+  arr.forEach((v,i)=>{
+    const ptr=ptrs.find(p=>p.idx===i);
+    container.appendChild(makeCell(v,showIdx?i:undefined,colorMap[colors[i]]||'c-normal',ptr?.label,ptr?.color));
+  });
+}
+
+function setGlobalExplain(msg,detail){
+  document.getElementById('gMsg').textContent=msg;
+  document.getElementById('gDetail').textContent=detail||'';
+}
+
+function updateStats(){
+  document.getElementById('sComp').textContent=stats.comp;
+  document.getElementById('sSwap').textContent=stats.swap;
+  document.getElementById('sCalls').textContent=stats.calls;
+  document.getElementById('sDepth').textContent=stats.depth;
+  document.getElementById('sMaxD').textContent=stats.maxDepth;
+  document.getElementById('sTime').textContent=stats.startTime?(Date.now()-stats.startTime)+'ms':'0ms';
+}
+
+function updateTree(){
+  const el=document.getElementById('treeContainer');el.innerHTML='';
+  treeNodes.forEach(n=>{
+    const d=document.createElement('div');
+    d.className='tree-line'+(n.id===activeTreeId?' active':n.done?' done':'');
+    d.textContent=n.text;el.appendChild(d);
+  });
+  el.scrollTop=el.scrollHeight;
+}
+
+function setPhase(phases){
+  const pills=document.getElementById('phaseIndicator').children;
+  const names=['1 · Pivot selection','2 · Partition','3 · Recurse'];
+  for(let i=0;i<3;i++){pills[i].className='phase-pill '+(phases[i]==='active'?'active-phase':phases[i]==='done'?'done-phase':'pending-phase');pills[i].textContent=names[i];}
+}
+
+function renderLevels(lvls){
+  const el=document.getElementById('levelsView');el.innerHTML='';
+  lvls.forEach((blocks,depth)=>{
+    if(!blocks||!blocks.length)return;
+    const sec=document.createElement('div');sec.className='level-section';
+    const lbl=document.createElement('div');lbl.className='level-label';lbl.textContent='Level '+depth;sec.appendChild(lbl);
+    const row=document.createElement('div');row.className='level-row';
+    blocks.forEach(blk=>{
+      if(!blk||!blk.arr)return;
+      const block=document.createElement('div');block.className='subarray-block';
+      const cells=document.createElement('div');cells.className='cells-row';
+      if(blk.active)cells.classList.add('active-subarray-row');
+      blk.arr.forEach((v,i)=>{
+        const gi=blk.low+i;
+        const cc=sortedSet.has(gi)?'sorted':blk.active?'subarray':blk.done?'sorted':'normal';
+        cells.appendChild(makeCell(v,gi,colorMap[cc]));
+      });
+      block.appendChild(cells);
+      row.appendChild(block);
+    });
+    sec.appendChild(row);el.appendChild(sec);
+  });
+}
+
+let treeId=0;
+
+function generateSteps(inputArr,strategy){
+  const sts=[];
+  const arr=inputArr.slice();
+  let comp=0,swap=0,calls=0,maxD=0;
+  treeId=0;
+  const levelData=[[{arr:arr.slice(),low:0,high:arr.length-1,active:false,done:false}]];
+
+  function addStep(s){sts.push(s);}
+
+  function getLevelSnapshot(){return levelData.map(lvl=>lvl.map(b=>({...b,arr:b.arr.slice()})));}
+
+  function pivotSelect(arr,low,high){
+    if(strategy==='standard'){
+      addStep({type:'pivot_show',arr:arr.slice(),low,high,pivotIdx:high,msg:'Pivot selection: last element strategy.',detail:'arr['+high+'] = '+arr[high]+' is selected as the pivot.'});
+      addStep({type:'pivot_return',arr:arr.slice(),low,high,pivotIdx:high,msg:'pivot_select() returns '+high+'.',detail:'Returning pivot index '+high+'. Value = '+arr[high]+'.'});
+      return high;
+    } else if(strategy==='random'){
+      const r=low+Math.floor(Math.random()*(high-low+1));
+      addStep({type:'pivot_show',arr:arr.slice(),low,high,pivotIdx:r,msg:'Pivot selection: random strategy.',detail:'Random index '+r+' chosen. arr['+r+'] = '+arr[r]+' will be pivot.'});
+      if(r!==high){[arr[r],arr[high]]=[arr[high],arr[r]];swap++;addStep({type:'pivot_swap',arr:arr.slice(),low,high,pivotIdx:high,i:r,j:high,msg:'Moving random pivot to end position.',detail:'Swapping arr['+r+'] and arr['+high+'] so standard partitioning can proceed.'});}
+      addStep({type:'pivot_return',arr:arr.slice(),low,high,pivotIdx:high,msg:'pivot_select() returns '+high+'.',detail:'Pivot value '+arr[high]+' is now at index '+high+'.'});
+      return high;
+    } else {
+      const mid=Math.floor((low+high)/2);
+      const cands=[low,mid,high];
+      addStep({type:'pivot_median_show',arr:arr.slice(),low,high,cands,mid,msg:'Pivot selection: median-of-three strategy.',detail:'Examining arr['+low+']='+arr[low]+', arr['+mid+']='+arr[mid]+', arr['+high+']='+arr[high]+' to find median.'});
+      const vals=[[arr[low],low],[arr[mid],mid],[arr[high],high]];vals.sort((a,b)=>a[0]-b[0]);
+      const [medVal,medIdx]=vals[1];
+      addStep({type:'pivot_median_chosen',arr:arr.slice(),low,high,cands,chosen:medIdx,medVal,msg:'Median = '+medVal+' at index '+medIdx+'.',detail:'Sorted values: '+vals.map(v=>v[0]).join(' < ')+'. Median is '+medVal+'.'});
+      if(medIdx!==high){[arr[medIdx],arr[high]]=[arr[high],arr[medIdx]];swap++;addStep({type:'pivot_swap',arr:arr.slice(),low,high,pivotIdx:high,i:medIdx,j:high,msg:'Moving median pivot to end.',detail:'Swapping arr['+medIdx+'] and arr['+high+'] so partition can proceed normally.'});}
+      addStep({type:'pivot_return',arr:arr.slice(),low,high,pivotIdx:high,msg:'pivot_select() returns '+high+'.',detail:'Median pivot '+arr[high]+' is at index '+high+'.'});
+      return high;
+    }
+  }
+
+  function partition(arr,low,high,depth){
+    const pivotVal=arr[high];
+    let i=low-1;
+    addStep({type:'part_init',arr:arr.slice(),low,high,pivot:high,i,pivotVal,msg:'partition(arr, '+low+', '+high+') begins.',detail:'Pivot = arr['+high+'] = '+pivotVal+'. Initialize i = '+(low-1)+', j will scan from '+low+' to '+(high-1)+'.'});
+    for(let j=low;j<high;j++){
+      comp++;
+      addStep({type:'part_compare',arr:arr.slice(),low,high,pivot:high,i,j,comp,pivotVal,msg:'Comparing arr['+j+'] = '+arr[j]+' with pivot '+pivotVal+'.',detail:arr[j]<pivotVal?arr[j]+' < '+pivotVal+' → will increment i and swap.':arr[j]+' ≥ '+pivotVal+' → no action, j advances.'});
+      if(arr[j]<pivotVal){
+        i++;
+        if(i!==j){swap++;[arr[i],arr[j]]=[arr[j],arr[i]];addStep({type:'part_swap',arr:arr.slice(),low,high,pivot:high,i,j,swap,pivotVal,msg:'Swapping arr['+i+'] and arr['+j+'].',detail:'i incremented to '+i+'. Elements '+arr[j]+' and '+arr[i]+' exchanged.'});}
+        else{addStep({type:'part_inc',arr:arr.slice(),low,high,pivot:high,i,j,pivotVal,msg:'i incremented to '+i+' — no swap needed.',detail:'arr[j] is already in its correct relative position.'});}
+      }
+    }
+    [arr[i+1],arr[high]]=[arr[high],arr[i+1]];swap++;
+    const finalPos=i+1;
+    addStep({type:'part_place_pivot',arr:arr.slice(),low,high,pivot:finalPos,finalPos,pivotVal,msg:'Pivot '+pivotVal+' placed at final position '+finalPos+'.',detail:'Swapping arr['+(i+1)+'] and arr['+high+']. Pivot is now correctly sorted.'});
+    addStep({type:'part_return',arr:arr.slice(),low,high,finalPos,pivotVal,msg:'partition() returns '+finalPos+'.',detail:'Left subarray: indices ['+low+'..'+(finalPos-1)+']. Right subarray: indices ['+(finalPos+1)+'..'+high+'].'});
+    return finalPos;
+  }
+
+  function qs(arr,low,high,depth,parentId){
+    if(low>high)return;
+    if(low===high){
+      addStep({type:'single_element',arr:arr.slice(),low,high,depth,msg:'Base case: single element arr['+low+'] = '+arr[low]+'.',detail:'A single element is trivially sorted. Returning to parent call.'});
+      return;
+    }
+    calls++;
+    if(depth>maxD)maxD=depth;
+    const myId=treeId++;
+    const indent='  '.repeat(depth);
+    const prefix=depth===0?'':'├── ';
+    treeNodes.push({id:myId,text:indent+prefix+'qs('+low+','+high+')',done:false});
+    while(levelData.length<=depth)levelData.push([]);
+    levelData[depth].push({arr:arr.slice(low,high+1),low,high,active:true,done:false});
+    addStep({type:'recurse_start',arr:arr.slice(),low,high,depth,treeId:myId,levels:getLevelSnapshot(),msg:'quickSort('+low+', '+high+') — depth '+depth+'.',detail:'Processing subarray ['+arr.slice(low,high+1).join(', ')+'].'});
+    pivotSelect(arr,low,high);
+    const finalPos=partition(arr,low,high,depth);
+    const blk=levelData[depth].find(b=>b.low===low&&b.high===high);
+    if(blk){blk.arr=arr.slice(low,high+1);}
+    addStep({type:'divide',arr:arr.slice(),low,high,finalPos,depth,treeId:myId,levels:getLevelSnapshot(),msg:'Dividing after pivot at index '+finalPos+'.',detail:'Left: quickSort('+low+','+(finalPos-1)+')  Right: quickSort('+(finalPos+1)+','+high+'). Recursion continues.'});
+    qs(arr,low,finalPos-1,depth+1,myId);
+    qs(arr,finalPos+1,high,depth+1,myId);
+    if(blk){blk.active=false;blk.done=true;blk.arr=arr.slice(low,high+1);}
+    const tn=treeNodes.find(t=>t.id===myId);if(tn)tn.done=true;
+    for(let k=low;k<=high;k++)sortedSet.add(k);
+    addStep({type:'recurse_done',arr:arr.slice(),low,high,depth,treeId:myId,levels:getLevelSnapshot(),msg:'quickSort('+low+', '+high+') complete.',detail:'Subarray ['+arr.slice(low,high+1).join(', ')+'] is now fully sorted. Returning to parent.'});
+  }
+
+  sortedSet=new Set();treeNodes=[];
+  qs(arr,0,arr.length-1,0,-1);
+  addStep({type:'all_done',arr:arr.slice(),levels:getLevelSnapshot(),msg:'Sorting complete!',detail:'All '+arr.length+' elements are now in their final sorted positions.',comp,swap,calls,maxD});
+  return sts;
+}
+
+function renderPivotCode(step){
+  const el=document.getElementById('pivotCode');
+  const s=document.getElementById('strategy').value;
+  if(s==='standard'){
+    el.innerHTML=`<div class="code-line ${step.type==='pivot_show'?'hl':''}"><span class="code-kw">function</span> <span class="code-fn">pivot_select</span>(arr, low, high) {</div>
+<div class="code-line ${step.type==='pivot_show'?'hl':''}">  <span class="code-cmt">// last element is always pivot</span></div>
+<div class="code-line ${step.type==='pivot_return'?'hl':''}">  <span class="code-kw">return</span> high;  <span class="code-cmt">// pivot index</span></div>
+<div class="code-line">}</div>`;
+  } else if(s==='random'){
+    el.innerHTML=`<div class="code-line"><span class="code-kw">function</span> <span class="code-fn">pivot_select</span>(arr, low, high) {</div>
+<div class="code-line ${step.type==='pivot_show'?'hl':''}">  r = low + rand() % (high - low + <span class="code-num">1</span>);</div>
+<div class="code-line ${step.type==='pivot_swap'?'hl':''}">  swap(arr[r], arr[high]);</div>
+<div class="code-line ${step.type==='pivot_return'?'hl':''}">  <span class="code-kw">return</span> high;</div>
+<div class="code-line">}</div>`;
+  } else {
+    el.innerHTML=`<div class="code-line"><span class="code-kw">function</span> <span class="code-fn">pivot_select</span>(arr, low, high) {</div>
+<div class="code-line ${step.type==='pivot_median_show'?'hl':''}">  mid = (low + high) / <span class="code-num">2</span>;</div>
+<div class="code-line ${step.type==='pivot_median_show'?'hl':''}">  candidates = [arr[low], arr[mid], arr[high]];</div>
+<div class="code-line ${step.type==='pivot_median_chosen'?'hl':''}">  pivot = <span class="code-fn">median</span>(candidates);</div>
+<div class="code-line ${step.type==='pivot_swap'?'hl':''}">  swap(pivot, arr[high]);</div>
+<div class="code-line ${step.type==='pivot_return'?'hl':''}">  <span class="code-kw">return</span> high;</div>
+<div class="code-line">}</div>`;
+  }
+}
+
+function renderPartCode(step){
+  const el=document.getElementById('partCode');
+  const hl=(t)=>t.includes(step.type)?'hl':'';
+  el.innerHTML=`<div class="code-line ${hl(['part_init'])}"><span class="code-kw">function</span> <span class="code-fn">partition</span>(arr, low, high) {</div>
+<div class="code-line ${hl(['part_init'])}">  pivot = arr[high];  i = low - <span class="code-num">1</span>;</div>
+<div class="code-line ${hl(['part_compare','part_swap','part_inc'])}">  <span class="code-kw">for</span> j = low <span class="code-kw">to</span> high-<span class="code-num">1</span>:</div>
+<div class="code-line ${hl(['part_compare'])}">    <span class="code-kw">if</span> (arr[j] &lt; pivot):</div>
+<div class="code-line ${hl(['part_swap','part_inc'])}">      i++;  swap(arr[i], arr[j]);</div>
+<div class="code-line ${hl(['part_place_pivot'])}">  swap(arr[i+<span class="code-num">1</span>], arr[high]);  <span class="code-cmt">// place pivot</span></div>
+<div class="code-line ${hl(['part_return'])}">  <span class="code-kw">return</span> i + <span class="code-num">1</span>;  <span class="code-cmt">// pivot's final index</span></div>
+<div class="code-line">}</div>`;
+}
+
+function applyStep(step){
+  const arr=step.arr;
+  const n=arr.length;
+  setGlobalExplain(step.msg,step.detail||'');
+
+  if(step.type==='recurse_start'){
+    stats.depth=step.depth;if(step.depth>stats.maxDepth)stats.maxDepth=step.depth;
+    stats.calls++;activeTreeId=step.treeId;
+    setPhase(['done','done','active']);
+    updateTree();
+  }
+  if(step.type==='recurse_done'){
+    const tn=treeNodes.find(t=>t.id===step.treeId);if(tn)tn.done=true;
+    setPhase(['done','done','done']);
+    updateTree();
+  }
+  if(step.type==='divide'){
+    setPhase(['done','done','active']);
+  }
+  if(step.type==='single_element'){
+    sortedSet.add(step.low);
+  }
+  if(step.type==='all_done'){
+    stats.comp=step.comp;stats.swap=step.swap;stats.calls=step.calls;stats.maxDepth=step.maxD;
+    setPhase(['done','done','done']);
+    for(let k=0;k<n;k++)sortedSet.add(k);
+    document.getElementById('btnPause').disabled=true;
+    document.getElementById('btnStep').disabled=true;
+    document.getElementById('btnStart').disabled=false;
+  }
+
+  const pivotTypes=['pivot_show','pivot_return','pivot_swap','pivot_median_show','pivot_median_chosen'];
+  const partTypes=['part_init','part_compare','part_swap','part_inc','part_place_pivot','part_return'];
+
+  if(pivotTypes.includes(step.type)){
+    setPhase(['active','pending','pending']);
+    document.getElementById('pivotCallLabel').textContent='['+step.low+'..'+step.high+']';
+    const pc=arr.map((_,i)=>{
+      if(i<step.low||i>step.high)return'inactive';
+      if(sortedSet.has(i))return'sorted';
+      return'subarray';
+    });
+    const ptrs=[];
+    if(step.type==='pivot_median_show'){step.cands.forEach(ci=>{pc[ci]='candidate';ptrs.push({idx:ci,label:ci===step.low?'first':ci===step.mid?'mid':'last',color:'#c8860b'});});}
+    else if(step.type==='pivot_median_chosen'){step.cands.forEach(ci=>pc[ci]='candidate');pc[step.chosen]='pivot';ptrs.push({idx:step.chosen,label:'pivot ↓',color:'var(--red)'});}
+    else if(step.pivotIdx!==undefined){pc[step.pivotIdx]='pivot';ptrs.push({idx:step.pivotIdx,label:'pivot ↓',color:'var(--red)'});}
+    renderCells(arr,pc,ptrs,document.getElementById('pivotArray'),true);
+    renderPivotCode(step);
+    const pr=document.getElementById('pivotReturn');
+    if(step.type==='pivot_return'){pr.style.display='block';pr.textContent='↩ return pivotIndex = '+step.pivotIdx+' (value: '+arr[step.pivotIdx]+')';}
+    else pr.style.display='none';
+    document.getElementById('partCode').innerHTML='<span style="color:var(--text3)">Partition begins after pivot selection...</span>';
+    document.getElementById('partArray').innerHTML='';
+    document.getElementById('partSplit').style.display='none';
+    document.getElementById('partReturn').style.display='none';
+  }
+
+  if(partTypes.includes(step.type)){
+    setPhase(['done','active','pending']);
+    document.getElementById('partCallLabel').textContent='['+step.low+'..'+step.high+'] pivot = arr['+step.high+'] = '+step.pivotVal;
+    const pc=arr.map((_,i)=>{
+      if(i<step.low||i>step.high)return'inactive';
+      if(sortedSet.has(i))return'sorted';
+      if(i===step.pivot)return'pivot';
+      return'subarray';
+    });
+    const ptrs=[];
+    if(step.i!==undefined&&step.i>=step.low){pc[step.i]=pc[step.i]==='pivot'?'pivot':'compare';ptrs.push({idx:step.i,label:'i',color:'var(--yellow)'});}
+    if(step.j!==undefined){pc[step.j]=pc[step.j]==='pivot'?'pivot':pc[step.j]==='compare'?'swap':'swap';ptrs.push({idx:step.j,label:'j',color:'var(--orange)'});}
+    if(step.type==='part_place_pivot'||step.type==='part_return'){if(step.finalPos!==undefined){pc[step.finalPos]='sorted';ptrs.push({idx:step.finalPos,label:'pivot ✓',color:'var(--green)'});}}
+    renderCells(arr,pc,ptrs,document.getElementById('partArray'),true);
+    renderPartCode(step);
+    const pr=document.getElementById('partReturn');
+    const ps=document.getElementById('partSplit');
+    if(step.type==='part_return'){
+      pr.style.display='block';pr.textContent='↩ return pivotIndex = '+step.finalPos+' (value: '+step.pivotVal+')';
+      ps.style.display='block';
+      const sr=document.getElementById('partSplitRow');sr.innerHTML='';
+      const left=arr.slice(step.low,step.finalPos);
+      const right=arr.slice(step.finalPos+1,step.high+1);
+      function addCells(vals,baseIdx,cc){vals.forEach((v,i)=>{sr.appendChild(makeCell(v,baseIdx+i,colorMap[cc]));});}
+      if(left.length){const lb=document.createElement('div');lb.style.cssText='display:flex;flex-direction:column;align-items:center;gap:3px';const ll=document.createElement('div');ll.style.cssText='font-size:10px;color:var(--text3);font-weight:600';ll.textContent='Left ('+step.low+'..'+(step.finalPos-1)+')';const lr=document.createElement('div');lr.className='cells-row';addCells(left,step.low,'subarray');left.forEach((v,i)=>{lr.appendChild(makeCell(v,step.low+i,'c-subarray'));});lb.appendChild(ll);lb.appendChild(lr);sr.appendChild(lb);}
+      const sep=document.createElement('div');sep.style.cssText='display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 8px';const sv=document.createElement('div');sv.className='c-sorted';sv.appendChild(makeCell(step.pivotVal,step.finalPos,'c-sorted'));sep.appendChild(sv);const sl=document.createElement('div');sl.style.cssText='font-size:10px;color:var(--green-text);font-weight:600';sl.textContent='Pivot';sep.appendChild(sl);sr.appendChild(sep);
+      if(right.length){const rb=document.createElement('div');rb.style.cssText='display:flex;flex-direction:column;align-items:center;gap:3px';const rl=document.createElement('div');rl.style.cssText='font-size:10px;color:var(--text3);font-weight:600';rl.textContent='Right ('+(step.finalPos+1)+'..'+step.high+')';const rr=document.createElement('div');rr.className='cells-row';right.forEach((v,i)=>{rr.appendChild(makeCell(v,step.finalPos+1+i,'c-subarray'));});rb.appendChild(rl);rb.appendChild(rr);sr.appendChild(rb);}
+    } else {
+      pr.style.display='none';ps.style.display='none';
+    }
+  }
+
+  if(step.levels){renderLevels(step.levels);}
+  const fullC=arr.map((_,i)=>sortedSet.has(i)?'sorted':'normal');
+  renderCells(arr,fullC,[],document.getElementById('sortedProgress'),false);
+  updateStats();
+}
+
+function startDebug(){
+  if(!globalArr.length){loadManual();}
+  if(!globalArr.length)return;
+  resetVisuals();
+  sortedSet=new Set();treeNodes=[];
+  const strategy=document.getElementById('strategy').value;
+  steps=generateSteps(globalArr.slice(),strategy);
+  stepIdx=0;
+  stats={comp:0,swap:0,calls:0,depth:0,maxDepth:0,startTime:Date.now()};
+  document.getElementById('btnStart').disabled=true;
+  document.getElementById('btnPause').disabled=false;
+  document.getElementById('btnStep').disabled=false;
+  run();
+}
+
+function run(){
+  if(paused||stepMode)return;
+  if(stepIdx>=steps.length){onDone();return;}
+  applyStep(steps[stepIdx++]);
+  timer=setTimeout(run,getDelay());
+}
+
+function onDone(){
+  clearTimeout(timer);
+  document.getElementById('btnPause').disabled=true;
+  document.getElementById('btnStep').disabled=true;
+  document.getElementById('btnStart').disabled=false;
+}
+
+function pauseResume(){
+  paused=!paused;
+  document.getElementById('btnPause').textContent=paused?'Resume':'Pause';
+  if(!paused&&!stepMode)run();
+}
+
+function nextStep(){
+  paused=true;stepMode=true;
+  document.getElementById('btnPause').textContent='Resume';
+  if(stepIdx>=steps.length){onDone();return;}
+  applyStep(steps[stepIdx++]);
+}
+
+function resetVisuals(){
+  clearTimeout(timer);paused=false;stepMode=false;
+  document.getElementById('btnPause').textContent='Pause';
+  ['pivotArray','partArray','sortedProgress'].forEach(id=>document.getElementById(id).innerHTML='');
+  document.getElementById('partSplit').style.display='none';
+  document.getElementById('pivotReturn').style.display='none';
+  document.getElementById('partReturn').style.display='none';
+  document.getElementById('pivotCode').innerHTML='';
+  document.getElementById('partCode').innerHTML='';
+  document.getElementById('treeContainer').innerHTML='<span style="color:var(--text3)">—</span>';
+  document.getElementById('levelsView').innerHTML='<div style="font-size:12px;color:var(--text3)">Press Start to see the recursive division.</div>';
+  setPhase(['pending','pending','pending']);
+  stats={comp:0,swap:0,calls:0,depth:0,maxDepth:0,startTime:0};updateStats();
+}
+
+function resetAll(){
+  resetVisuals();steps=[];stepIdx=0;sortedSet=new Set();treeNodes=[];
+  document.getElementById('btnStart').disabled=false;
+  document.getElementById('btnPause').disabled=true;
+  document.getElementById('btnStep').disabled=true;
+  setGlobalExplain('Load an array and press Start to begin.','');
+}
+
+function switchTab(t){
+  document.getElementById('pane-debug').style.display=t==='debug'?'':'none';
+  document.getElementById('pane-compare').style.display=t==='compare'?'':'none';
+  document.getElementById('tab-debug').classList.toggle('active',t==='debug');
+  document.getElementById('tab-compare').classList.toggle('active',t==='compare');
+}
+
+function runQSFull(arr,strategy){
+  const a=arr.slice();let comp=0,swap=0,calls=0,maxD=0,t=Date.now();
+  function psel(arr,low,high){
+    if(strategy==='standard')return high;
+    if(strategy==='random'){const r=low+Math.floor(Math.random()*(high-low+1));if(r!==high){[arr[r],arr[high]]=[arr[high],arr[r]];swap++;}return high;}
+    const mid=Math.floor((low+high)/2);const vals=[[arr[low],low],[arr[mid],mid],[arr[high],high]];vals.sort((a,b)=>a[0]-b[0]);const mi=vals[1][1];if(mi!==high){[arr[mi],arr[high]]=[arr[high],arr[mi]];swap++;}return high;
+  }
+  function part(arr,low,high){const pv=arr[high];let i=low-1;for(let j=low;j<high;j++){comp++;if(arr[j]<pv){i++;if(i!==j){[arr[i],arr[j]]=[arr[j],arr[i]];swap++;}}}[arr[i+1],arr[high]]=[arr[high],arr[i+1]];swap++;return i+1;}
+  function qs(arr,low,high,d){if(low>=high)return;calls++;if(d>maxD)maxD=d;psel(arr,low,high);const p=part(arr,low,high);qs(arr,low,p-1,d+1);qs(arr,p+1,high,d+1);}
+  qs(a,0,a.length-1,0);return{comp,swap,calls,maxD,time:Date.now()-t};
+}
+
+function runCompare(){
+  const arr=parseArr(document.getElementById('cmpInput').value);
+  if(arr.length<2){document.getElementById('cmpResult').innerHTML='<div style="color:var(--text2)">Enter at least 2 numbers.</div>';return;}
+  const strategies=['standard','random','median'];
+  const names=['Standard (last element)','Random pivot','Median-of-three'];
+  const results=strategies.map(s=>runQSFull(arr.slice(),s));
+  const best=r=>Math.min(...results.map(x=>x[r]));
+  document.getElementById('cmpResult').innerHTML=`<table class="cmp-table">
+<thead><tr><th>Algorithm</th><th>Comparisons</th><th>Swaps</th><th>Rec. calls</th><th>Max depth</th><th>Time</th></tr></thead>
+<tbody>${results.map((r,i)=>`<tr>
+<td style="color:var(--text);font-weight:500">${names[i]}</td>
+<td style="color:${r.comp===best('comp')?'var(--green)':'var(--text)'}">${r.comp}</td>
+<td style="color:${r.swap===best('swap')?'var(--green)':'var(--text)'}">${r.swap}</td>
+<td style="color:${r.calls===best('calls')?'var(--green)':'var(--text)'}">${r.calls}</td>
+<td style="color:${r.maxD===best('maxD')?'var(--green)':'var(--text)'}">${r.maxD}</td>
+<td>${r.time}ms</td>
+</tr>`).join('')}</tbody></table>
+<div style="font-size:11px;color:var(--text3);margin-top:8px">Green = best result for that metric.</div>`;
+}
+
+loadManual();
+</script>
+</body>
+</html>
