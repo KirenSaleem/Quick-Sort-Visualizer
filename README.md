@@ -2,7 +2,7 @@
 
 An interactive, single-file web app that walks through the **Quick Sort** algorithm step by step — pivot selection, partitioning, and recursion — with live code highlighting, a recursion tree, and run statistics.
 
-🔗 **[Try it instantly →](https://github.com/KirenSaleem/Quick-Sort-Visualizer/blob/main/quicksort_visualiser.html)** 
+🔗 **[Try it instantly →](https://kirensaleem.github.io/Quick-Sort-Visualizer/quicksort_visualiser.html)** 
 
 ## Features
 
